@@ -1,0 +1,51 @@
+import telebot
+from telebot import types
+import random
+import string
+
+# حط التوكن بتاعك هنا
+TOKEN = "8607004867:AAHcbJN86aeYDRCaT44rO9mTV5yAxckzqLc"
+bot = telebot.TeleBot(TOKEN)
+
+# دالة توليد اليوزرات العشوائية
+def generate_users(length, count=5):
+    chars = string.ascii_lowercase + string.digits
+    users_list = []
+    for _ in range(count):
+        user = "".join(random.choice(chars) for _ in range(length))
+        users_list.append(f"@{user}")
+    return "\n".join(users_list)
+
+# الأزرار الرئيسية
+def main_markup():
+    m = types.InlineKeyboardMarkup(row_width=2)
+    m.add(
+        types.InlineKeyboardButton("ثلاثي", callback_data="gen_3"),
+        types.InlineKeyboardButton("رباعي", callback_data="gen_4"),
+        types.InlineKeyboardButton("خماسي", callback_data="gen_5"),
+        types.InlineKeyboardButton("سداسي", callback_data="gen_6")
+    )
+    return m
+
+@bot.message_handler(commands=['start'])
+def send_welcome(message):
+    bot.send_message(message.chat.id, "مرحباً يوسف! اختر نوع اليوزرات لتوليد 5 يوزرات جديدة:", reply_markup=main_markup())
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("gen_"))
+def handle_generation(call):
+    # معرفة الطول المطلوب من الـ callback_data
+    length = int(call.data.split("_")[1])
+    
+    # توليد 5 يوزرات جديدة
+    new_users = generate_users(length)
+    
+    # تحديث الرسالة باليوزرات الجديدة مع بقاء الأزرار
+    text = f"تم توليد يوزرات ({length}) خانات:\n\n{new_users}\n\nاضغط مرة أخرى لتوليد يوزرات مختلفة:"
+    
+    try:
+        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=main_markup())
+    except:
+        # لتجنب الخطأ إذا كانت اليوزرات الناتجة هي نفسها بالصدفة
+        bot.answer_callback_query(call.id, "تم التحديث!")
+
+bot.polling()
